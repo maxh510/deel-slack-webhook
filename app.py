@@ -58,29 +58,51 @@ def get_slack_user_email(user_id):
 
 
 def get_deel_worker_by_email(email):
-    """Find a Deel worker/contractor by their email address."""
+    """Find a Deel worker/contractor by their work email using the people endpoint."""
+    # Try /people endpoint first
     response = requests.get(
-        "https://api.letsdeel.com/rest/v2/contracts",
+        "https://api.letsdeel.com/rest/v2/people",
         headers=DEEL_HEADERS
     )
+    print(f"People endpoint status: {response.status_code}")
+    if response.status_code == 200:
+        people = response.json().get("data", [])
+        print(f"Total people found: {len(people)}")
+        if people:
+            print(f"FIRST PERSON KEYS: {list(people[0].keys()) if isinstance(people[0], dict) else people[0]}")
+        for person in people:
+            if not isinstance(person, dict):
+                continue
+            personal_email = person.get("email", "")
+            work_email = person.get("work_email", "")
+            print(f"Checking personal: {personal_email} / work: {work_email} against {email}")
+            if personal_email.lower() == email.lower() or work_email.lower() == email.lower():
+                first = person.get("first_name", "")
+                last = person.get("last_name", "")
+                name = f"{first} {last}".strip() or person.get("name", "Unknown")
+                contract_id = person.get("contract_id") or person.get("id")
+                return {
+                    "contract_id": contract_id,
+                    "name": name,
+                    "email": email
+                }
+
+    # Fallback: try /contracts with worker details included
+    response = requests.get(
+        "https://api.letsdeel.com/rest/v2/contracts?include=worker",
+        headers=DEEL_HEADERS
+    )
+    print(f"Contracts endpoint status: {response.status_code}")
     if response.status_code != 200:
         print(f"Deel API error: {response.status_code} {response.text}")
         return None
 
-    response_json = response.json()
-    print(f"Deel API response structure: {list(response_json.keys())}")
-    contracts = response_json.get("data", [])
+    contracts = response.json().get("data", [])
     print(f"Total contracts found: {len(contracts)}")
-
     for contract in contracts:
-        if contract is None:
+        if not isinstance(contract, dict):
             continue
-        # Print full contract data for first contract only to debug
-        if contracts.index(contract) == 0:
-            print(f"FULL FIRST CONTRACT: {contract}")
-        worker = contract.get("worker") if isinstance(contract, dict) else None
-        if worker is None:
-            worker = contract.get("employee") or contract.get("contractor") or {}
+        worker = contract.get("worker") or {}
         if not isinstance(worker, dict):
             continue
         personal_email = worker.get("email", "")
