@@ -66,13 +66,32 @@ def get_deel_worker_by_email(email):
     if response.status_code != 200:
         print(f"Deel API error: {response.status_code} {response.text}")
         return None
-    contracts = response.json().get("data", [])
+
+    response_json = response.json()
+    print(f"Deel API response structure: {list(response_json.keys())}")
+    contracts = response_json.get("data", [])
+    print(f"Total contracts found: {len(contracts)}")
+
     for contract in contracts:
-        worker = contract.get("worker", {})
-        if worker.get("email", "").lower() == email.lower():
+        if contract is None:
+            continue
+        # Print contract keys to understand structure
+        print(f"Contract keys: {list(contract.keys()) if isinstance(contract, dict) else type(contract)}")
+        worker = contract.get("worker") if isinstance(contract, dict) else None
+        if worker is None:
+            # Try alternative fields
+            worker = contract.get("employee") or contract.get("contractor") or {}
+        if not isinstance(worker, dict):
+            continue
+        worker_email = worker.get("email", "")
+        print(f"Checking worker email: {worker_email} against {email}")
+        if worker_email.lower() == email.lower():
+            first = worker.get("first_name", "")
+            last = worker.get("last_name", "")
+            name = f"{first} {last}".strip() or worker.get("name", "Unknown")
             return {
                 "contract_id": contract.get("id"),
-                "name": f"{worker.get('first_name', '')} {worker.get('last_name', '')}".strip(),
+                "name": name,
                 "email": email
             }
     print(f"No Deel worker found for email: {email}")
