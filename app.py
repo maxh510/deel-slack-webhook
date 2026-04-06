@@ -75,11 +75,11 @@ def get_deel_worker_by_email(email):
     for contract in contracts:
         if contract is None:
             continue
-        # Print contract keys to understand structure
-        print(f"Contract keys: {list(contract.keys()) if isinstance(contract, dict) else type(contract)}")
+        # Print full contract data for first contract only to debug
+        if contracts.index(contract) == 0:
+            print(f"FULL FIRST CONTRACT: {contract}")
         worker = contract.get("worker") if isinstance(contract, dict) else None
         if worker is None:
-            # Try alternative fields
             worker = contract.get("employee") or contract.get("contractor") or {}
         if not isinstance(worker, dict):
             continue
