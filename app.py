@@ -83,9 +83,10 @@ def get_deel_worker_by_email(email):
             worker = contract.get("employee") or contract.get("contractor") or {}
         if not isinstance(worker, dict):
             continue
-        worker_email = worker.get("email", "")
-        print(f"Checking worker email: {worker_email} against {email}")
-        if worker_email.lower() == email.lower():
+        personal_email = worker.get("email", "")
+        work_email = worker.get("work_email", "") or contract.get("work_email", "")
+        print(f"Checking personal: {personal_email} / work: {work_email} against {email}")
+        if personal_email.lower() == email.lower() or work_email.lower() == email.lower():
             first = worker.get("first_name", "")
             last = worker.get("last_name", "")
             name = f"{first} {last}".strip() or worker.get("name", "Unknown")
